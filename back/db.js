@@ -1,4 +1,12 @@
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { DatabaseSync } = require("node:sqlite");
+const bcrypt = require("bcryptjs");
+
+// on ne garde jamais le mot de passe en clair, seulement son empreinte
+function hacher(motDePasse) {
+  return bcrypt.hashSync(motDePasse, 10);
+}
 
 // notre base de données, c'est le fichier annonces.db
 const db = new DatabaseSync("annonces.db");
@@ -9,12 +17,18 @@ db.exec("CREATE TABLE IF NOT EXISTS annonces (id INTEGER PRIMARY KEY, titre TEXT
 
 // on remplit la base seulement au tout premier lancement
 // si le compte admin est déjà là, ça veut dire que c'est déjà fait
-if (!db.prepare("SELECT id FROM users WHERE username = 'admin'").get()) {
-  // nos comptes de test : admin a l'id 1, nesrine 2, rayane 3, heloise 4
-  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("admin", "admin123", "admin");
-  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("nesrine", "nesrine123", "user");
-  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("rayane", "rayane123", "user");
-  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("heloise", "heloise123", "user");
+if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD || !process.env.NESRINE_PASSWORD || !process.env.RAYANE_PASSWORD || !process.env.HELOISE_PASSWORD) {
+  console.error("Identifiants manquants dans .env (voir .env.example).");
+  process.exit(1);
+}
+
+if (!db.prepare("SELECT id FROM users WHERE username = ?").get(process.env.ADMIN_USERNAME)) {
+  // les identifiants viennent du fichier .env, jamais écrits dans le code
+  // le mot de passe est haché avant d'être enregistré
+  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run(process.env.ADMIN_USERNAME, hacher(process.env.ADMIN_PASSWORD), "admin");
+  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("nesrine", hacher(process.env.NESRINE_PASSWORD), "user");
+  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("rayane", hacher(process.env.RAYANE_PASSWORD), "user");
+  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)").run("heloise", hacher(process.env.HELOISE_PASSWORD), "user");
   // nos annonces de départ, le dernier chiffre c'est l'id du vendeur
   const annonce = db.prepare("INSERT INTO annonces (titre, description, prix, user_id) VALUES (?, ?, ?, ?)");
   annonce.run('MacBook Air M1 256 Go', 'Bon état, fonctionne bien. Vendu avec chargeur.', 450, 2);
