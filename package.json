@@ -1,0 +1,19 @@
+{
+  "name": "petites-annonces",
+  "version": "1.0.0",
+  "description": "Mini-site de petites annonces - projet sécurité EFREI",
+  "main": "back/app.js",
+  "scripts": {
+    "start": "node back/app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
