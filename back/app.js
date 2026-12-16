@@ -1,10 +1,35 @@
 const express = require("express");
 const session = require("express-session");
 const path = require("path");
+const fs = require("fs");
+const https = require("https");
+const helmet = require("helmet");
 const db = require("./db");
 const pages = require("../front/pages");
 
 const app = express();
+
+const HTTPS_KEY = process.env.HTTPS_KEY;
+const HTTPS_CERT = process.env.HTTPS_CERT;
+const useHttps = Boolean(HTTPS_KEY && HTTPS_CERT);
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'self'"],
+      baseUri: ["'self'"],
+      upgradeInsecureRequests: useHttps ? [] : null,
+    },
+  },
+  strictTransportSecurity: useHttps ? { maxAge: 31536000, includeSubDomains: true } : false,
+}));
+
 app.use(express.urlencoded({ extended: true }));
 app.use(session({ secret: "annonces2026", resave: false, saveUninitialized: false }));
 app.use("/css", express.static(path.join(__dirname, "..", "front", "css")));
@@ -96,4 +121,10 @@ app.get("/admin", (req, res) => {
   res.send(pages.admin(req.session.user, users));
 });
 
-app.listen(3000, () => console.log("Petites annonces sur http://localhost:3000"));
+const PORT = process.env.PORT || 3000;
+if (useHttps) {
+  const options = { key: fs.readFileSync(HTTPS_KEY), cert: fs.readFileSync(HTTPS_CERT) };
+  https.createServer(options, app).listen(PORT, () => console.log(`Petites annonces sur https://localhost:${PORT}`));
+} else {
+  app.listen(PORT, () => console.log(`Petites annonces sur http://localhost:${PORT}`));
+}
