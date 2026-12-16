@@ -2,6 +2,8 @@
 
 Mini-site de petites annonces (projet final, Sécurité des applications, EFREI).
 
+Dépôt GitHub : https://github.com/jabedd777-lgtm/Projet_secu
+
 Fonctions : inscription et connexion, publication d'une annonce (titre, description, prix), liste et consultation des annonces, page d'administration (liste des comptes), recherche par mot-clé, modification et suppression de ses annonces.
 
 ## Prérequis
@@ -11,8 +13,8 @@ Fonctions : inscription et connexion, publication d'une annonce (titre, descript
 ## Installation et démarrage
 
 ```
-git clone <url-du-depot>
-cd <nom-du-depot>
+git clone https://github.com/jabedd777-lgtm/Projet_secu.git
+cd Projet_secu
 npm install
 npm start
 ```
