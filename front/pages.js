@@ -9,7 +9,7 @@ function page(user, titre, contenu) {
     menu += ' | <a href="/annonces/nouvelle">Publier</a>';
     // seul l'admin voit le lien vers la page admin
     if (user.role === "admin") menu += ' | <a href="/admin">Admin</a>';
-    menu += ` | Connecté : ${user.username} | <a href="/logout">Déconnexion</a>`;
+    menu += ` | Connecté : ${user.username} | <form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf" value="${user.csrf}"><button>Déconnexion</button></form>`;
   } else {
     menu += ' | <a href="/login">Connexion</a> | <a href="/register">Inscription</a>';
   }
@@ -32,16 +32,16 @@ function accueil(user, q, annonces) {
 }
 
 // formulaire d'inscription
-function inscription(user) {
-  return page(user, "Inscription", `<form method="post">
+function inscription(user, csrf) {
+  return page(user, "Inscription", `<form method="post"><input type="hidden" name="csrf" value="${csrf}">
     <label>Identifiant<input name="username"></label>
     <label>Mot de passe<input name="password" type="password"></label>
     <button>S'inscrire</button></form>`);
 }
 
 // formulaire de connexion
-function connexion(user) {
-  return page(user, "Connexion", `<form method="post">
+function connexion(user, csrf) {
+  return page(user, "Connexion", `<form method="post"><input type="hidden" name="csrf" value="${csrf}">
     <label>Identifiant<input name="username"></label>
     <label>Mot de passe<input name="password" type="password"></label>
     <button>Se connecter</button></form>`);
@@ -49,10 +49,10 @@ function connexion(user) {
 
 // formulaire pour publier une annonce
 function nouvelleAnnonce(user) {
-  return page(user, "Publier une annonce", `<form method="post" action="/annonces">
+  return page(user, "Publier une annonce", `<form method="post" action="/annonces"><input type="hidden" name="csrf" value="${user.csrf}">
     <label>Titre<input name="titre"></label>
     <label>Description<textarea name="description" rows="5"></textarea></label>
-    <label>Prix (€)<input name="prix"></label>
+    <label>Prix (€)<input name="prix" type="number" min="0" max="1000000" step="0.01" required></label>
     <button>Publier</button></form>`);
 }
 
@@ -62,17 +62,17 @@ function detailAnnonce(user, a) {
   // les boutons modifier et supprimer s'affichent seulement pour le vendeur
   if (user && user.id === a.user_id) {
     html += `<a href="/annonces/${a.id}/modifier">Modifier</a>
-      <form method="post" action="/annonces/${a.id}/supprimer" style="display:inline"><button>Supprimer</button></form>`;
+      <form method="post" action="/annonces/${a.id}/supprimer" style="display:inline"><input type="hidden" name="csrf" value="${user.csrf}"><button>Supprimer</button></form>`;
   }
   return page(user, a.titre, html);
 }
 
 // formulaire de modification, déjà rempli avec ce qu'il y a dans l'annonce
 function modifierAnnonce(user, a) {
-  return page(user, "Modifier l'annonce", `<form method="post">
+  return page(user, "Modifier l'annonce", `<form method="post"><input type="hidden" name="csrf" value="${user.csrf}">
     <label>Titre<input name="titre" value="${a.titre}"></label>
     <label>Description<textarea name="description" rows="5">${a.description}</textarea></label>
-    <label>Prix (€)<input name="prix" value="${a.prix}"></label>
+    <label>Prix (€)<input name="prix" type="number" min="0" max="1000000" step="0.01" required value="${a.prix}"></label>
     <button>Enregistrer</button></form>`);
 }
 
