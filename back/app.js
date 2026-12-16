@@ -1,9 +1,13 @@
 const express = require("express");
 const session = require("express-session");
 const path = require("path");
+<<<<<<< HEAD
 const fs = require("fs");
 const https = require("https");
 const helmet = require("helmet");
+=======
+const crypto = require("crypto");
+>>>>>>> f463c59d00b96aa93c8629dc4fea8edc46b2e6b0
 const db = require("./db");
 const pages = require("../front/pages");
 
@@ -31,19 +35,45 @@ app.use(helmet({
 }));
 
 app.use(express.urlencoded({ extended: true }));
-app.use(session({ secret: "annonces2026", resave: false, saveUninitialized: false }));
+// permet de rester connecté quand on change de page
+app.use(session({ secret: "annonces2026", resave: false, saveUninitialized: false, cookie: { sameSite: "lax" } }));
+// on rend accessible notre fichier css pour le navigateur
 app.use("/css", express.static(path.join(__dirname, "..", "front", "css")));
 
+// protection CSRF : un jeton secret par session, vérifié à chaque formulaire envoyé
+app.use((req, res, next) => {
+  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(32).toString("hex");
+  // on le met aussi dans user pour que nos pages puissent l'afficher
+  if (req.session.user) req.session.user.csrf = req.session.csrf;
+  if (req.method === "POST" && (!req.body || req.body.csrf !== req.session.csrf)) {
+    return res.status(403).send(pages.page(req.session.user, "Accès refusé", "<p>Formulaire invalide ou expiré.</p>"));
+  }
+  next();
+});
+
+// le prix doit être un nombre positif, avec 2 décimales max, et pas plus de 1 000 000
+function prixValide(prix) {
+  return /^\d+(\.\d{1,2})?$/.test(prix) && Number(prix) <= 1000000;
+}
+
+// page d'accueil : on affiche toutes les annonces
 app.get("/", (req, res) => {
   const q = req.query.q || "";
   let sql = "SELECT annonces.*, users.username FROM annonces JOIN users ON annonces.user_id = users.id";
-  if (q) sql += " WHERE titre LIKE '%" + q + "%' OR description LIKE '%" + q + "%'";
-  const annonces = db.prepare(sql + " ORDER BY annonces.id DESC").all();
+  // si on a tapé un mot, on garde seulement les annonces qui le contiennent
+  // les ? évitent l'injection SQL : q est toujours traité comme du texte
+  const params = [];
+  if (q) {
+    sql += " WHERE titre LIKE ? OR description LIKE ?";
+    params.push("%" + q + "%", "%" + q + "%");
+  }
+  // les dernières annonces publiées en premier
+  const annonces = db.prepare(sql + " ORDER BY annonces.id DESC").all(...params);
   res.send(pages.accueil(req.session.user, q, annonces));
 });
 
 app.get("/register", (req, res) => {
-  res.send(pages.inscription(req.session.user));
+  res.send(pages.inscription(req.session.user, req.session.csrf));
 });
 
 app.post("/register", (req, res) => {
@@ -58,7 +88,7 @@ app.post("/register", (req, res) => {
 });
 
 app.get("/login", (req, res) => {
-  res.send(pages.connexion(req.session.user));
+  res.send(pages.connexion(req.session.user, req.session.csrf));
 });
 
 app.post("/login", (req, res) => {
@@ -69,7 +99,8 @@ app.post("/login", (req, res) => {
   res.redirect("/");
 });
 
-app.get("/logout", (req, res) => {
+// déconnexion
+app.post("/logout", (req, res) => {
   req.session.destroy(() => res.redirect("/"));
 });
 
@@ -81,8 +112,11 @@ app.get("/annonces/nouvelle", (req, res) => {
 app.post("/annonces", (req, res) => {
   if (!req.session.user) return res.redirect("/login");
   const { titre, description, prix } = req.body;
+  if (!prixValide(prix)) return res.status(400).send(pages.page(req.session.user, "Prix invalide", "<p>Le prix doit être un nombre entre 0 et 1 000 000.</p>"));
+  // on enregistre l'annonce au nom de la personne connectée
   const r = db.prepare("INSERT INTO annonces (titre, description, prix, user_id) VALUES (?, ?, ?, ?)")
-    .run(titre, description, prix, req.session.user.id);
+    .run(titre, description, Number(prix), req.session.user.id);
+  // puis on affiche l'annonce qu'on vient de publier
   res.redirect("/annonces/" + r.lastInsertRowid);
 });
 
@@ -103,15 +137,18 @@ app.get("/annonces/:id/modifier", (req, res) => {
 app.post("/annonces/:id/modifier", (req, res) => {
   if (!req.session.user) return res.redirect("/login");
   const { titre, description, prix } = req.body;
+  if (!prixValide(prix)) return res.status(400).send(pages.page(req.session.user, "Prix invalide", "<p>Le prix doit être un nombre entre 0 et 1 000 000.</p>"));
   const r = db.prepare("UPDATE annonces SET titre = ?, description = ?, prix = ? WHERE id = ? AND user_id = ?")
-    .run(titre, description, prix, req.params.id, req.session.user.id);
+    .run(titre, description, Number(prix), req.params.id, req.session.user.id);
   if (r.changes === 0) return res.status(403).send(pages.page(req.session.user, "Accès refusé", "<p>Vous ne pouvez modifier que vos propres annonces.</p>"));
   res.redirect("/annonces/" + req.params.id);
 });
 
 app.post("/annonces/:id/supprimer", (req, res) => {
   if (!req.session.user) return res.redirect("/login");
-  db.prepare("DELETE FROM annonces WHERE id = ?").run(req.params.id);
+  // on supprime seulement si l'annonce appartient à la personne connectée
+  const r = db.prepare("DELETE FROM annonces WHERE id = ? AND user_id = ?").run(req.params.id, req.session.user.id);
+  if (r.changes === 0) return res.status(403).send(pages.page(req.session.user, "Accès refusé", "<p>Vous ne pouvez supprimer que vos annonces.</p>"));
   res.redirect("/");
 });
 

@@ -39,7 +39,7 @@ La base `annonces.db` est créée automatiquement au premier lancement, avec les
 | GET | / | liste des annonces, recherche avec ?q= |
 | GET / POST | /register | inscription |
 | GET / POST | /login | connexion |
-| GET | /logout | déconnexion |
+| POST | /logout | déconnexion |
 | GET | /annonces/nouvelle | formulaire de publication |
 | POST | /annonces | publier une annonce |
 | GET | /annonces/:id | consulter une annonce |
