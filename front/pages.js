@@ -1,13 +1,16 @@
-// toutes les pages HTML de notre site
-// le back nous donne les infos, ici on construit juste l'affichage
+function escapeHtml(valeur) {
+  return String(valeur ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
-// le haut de page commun à toutes nos pages
-// le menu n'est pas le même si on est connecté ou pas
 function page(user, titre, contenu) {
   let menu = '<a href="/">Annonces</a>';
   if (user) {
     menu += ' | <a href="/annonces/nouvelle">Publier</a>';
-    // seul l'admin voit le lien vers la page admin
     if (user.role === "admin") menu += ' | <a href="/admin">Admin</a>';
     menu += ` | Connecté : ${user.username} | <a href="/logout">Déconnexion</a>`;
   } else {
@@ -20,10 +23,10 @@ function page(user, titre, contenu) {
 <body><nav>${menu}</nav><h1>${titre}</h1>${contenu}</body></html>`;
 }
 
-// page d'accueil avec la barre de recherche et la liste des annonces
 function accueil(user, q, annonces) {
-  let html = `<form method="get" action="/"><input name="q" placeholder="Rechercher" value="${q}"><button>Rechercher</button></form>`;
-  if (q) html += `<p>Résultats pour : ${q}</p>`;
+  const qSafe = escapeHtml(q);
+  let html = `<form method="get" action="/"><input name="q" placeholder="Rechercher" value="${qSafe}"><button>Rechercher</button></form>`;
+  if (q) html += `<p>Résultats pour : ${qSafe}</p>`;
   for (const a of annonces) {
     html += `<div class="annonce"><a href="/annonces/${a.id}"><b>${a.titre}</b></a> - ${a.prix} € <small>par ${a.username}</small></div>`;
   }
@@ -31,7 +34,6 @@ function accueil(user, q, annonces) {
   return page(user, "Petites annonces", html);
 }
 
-// formulaire d'inscription
 function inscription(user) {
   return page(user, "Inscription", `<form method="post">
     <label>Identifiant<input name="username"></label>
@@ -39,7 +41,6 @@ function inscription(user) {
     <button>S'inscrire</button></form>`);
 }
 
-// formulaire de connexion
 function connexion(user) {
   return page(user, "Connexion", `<form method="post">
     <label>Identifiant<input name="username"></label>
@@ -47,7 +48,6 @@ function connexion(user) {
     <button>Se connecter</button></form>`);
 }
 
-// formulaire pour publier une annonce
 function nouvelleAnnonce(user) {
   return page(user, "Publier une annonce", `<form method="post" action="/annonces">
     <label>Titre<input name="titre"></label>
@@ -56,10 +56,8 @@ function nouvelleAnnonce(user) {
     <button>Publier</button></form>`);
 }
 
-// page d'une annonce
 function detailAnnonce(user, a) {
   let html = `<p><b>Prix :</b> ${a.prix} €</p><p><b>Vendeur :</b> ${a.username}</p><p>${a.description}</p>`;
-  // les boutons modifier et supprimer s'affichent seulement pour le vendeur
   if (user && user.id === a.user_id) {
     html += `<a href="/annonces/${a.id}/modifier">Modifier</a>
       <form method="post" action="/annonces/${a.id}/supprimer" style="display:inline"><button>Supprimer</button></form>`;
@@ -67,7 +65,6 @@ function detailAnnonce(user, a) {
   return page(user, a.titre, html);
 }
 
-// formulaire de modification, déjà rempli avec ce qu'il y a dans l'annonce
 function modifierAnnonce(user, a) {
   return page(user, "Modifier l'annonce", `<form method="post">
     <label>Titre<input name="titre" value="${a.titre}"></label>
@@ -76,11 +73,10 @@ function modifierAnnonce(user, a) {
     <button>Enregistrer</button></form>`);
 }
 
-// page admin avec le tableau de tous les comptes
 function admin(user, users) {
   let html = "<table border='1' cellpadding='5'><tr><th>Id</th><th>Identifiant</th><th>Mot de passe</th><th>Rôle</th></tr>";
   for (const u of users) html += `<tr><td>${u.id}</td><td>${u.username}</td><td>${u.password}</td><td>${u.role}</td></tr>`;
   return page(user, "Administration : comptes", html + "</table>");
 }
 
-module.exports = { page, accueil, inscription, connexion, nouvelleAnnonce, detailAnnonce, modifierAnnonce, admin };
+module.exports = { escapeHtml, page, accueil, inscription, connexion, nouvelleAnnonce, detailAnnonce, modifierAnnonce, admin };
