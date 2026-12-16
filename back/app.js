@@ -1,13 +1,10 @@
 const express = require("express");
 const session = require("express-session");
 const path = require("path");
-<<<<<<< HEAD
 const fs = require("fs");
 const https = require("https");
 const helmet = require("helmet");
-=======
 const crypto = require("crypto");
->>>>>>> f463c59d00b96aa93c8629dc4fea8edc46b2e6b0
 const db = require("./db");
 const pages = require("../front/pages");
 
