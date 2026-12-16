@@ -16,8 +16,11 @@ Fonctions : inscription et connexion, publication d'une annonce (titre, descript
 git clone https://github.com/jabedd777-lgtm/Projet_secu.git
 cd Projet_secu
 npm install
+copy .env.example .env
 npm start
 ```
+
+Le fichier `.env` n'est pas dans le dépôt. Il contient `SESSION_SECRET` (le secret qui signe les cookies) et les mots de passe des comptes de test. Remplacez `changez-moi` par une longue valeur aléatoire, et remplissez les mots de passe, avant de lancer le site.
 
 Puis ouvrir http://localhost:3000
 
@@ -25,12 +28,14 @@ La base `annonces.db` est créée automatiquement au premier lancement, avec les
 
 ## Comptes de test
 
-| Identifiant | Mot de passe | Rôle |
+Les mots de passe ne sont pas écrits ici. Ils sont dans `.env` :
+
+| Identifiant | Variable dans .env | Rôle |
 |---|---|---|
-| admin | admin123 | administrateur (page /admin) |
-| nesrine | nesrine123 | utilisateur |
-| rayane | rayane123 | utilisateur |
-| heloise | heloise123 | utilisateur |
+| valeur de `ADMIN_USERNAME` | `ADMIN_PASSWORD` | administrateur (page /admin) |
+| nesrine | `NESRINE_PASSWORD` | utilisateur |
+| rayane | `RAYANE_PASSWORD` | utilisateur |
+| heloise | `HELOISE_PASSWORD` | utilisateur |
 
 ## Routes
 
